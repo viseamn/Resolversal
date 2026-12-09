@@ -378,6 +378,8 @@ function Library:CreateWindow(Info)
 			Order = Config.Order
 		end
 
+		Name = tostring(Name or "Tab")
+
 		local Tab = {
 			Name = Name,
 			Icon = Icon,
@@ -447,6 +449,14 @@ function Library:CreateWindow(Info)
 		local ColumnWidth = (Width - SidebarWidth - ContentPadLeft - ContentPadRight - ColumnGap) / 2
 
 		function Tab:AddSubTab(SubName, SubIcon)
+			if type(SubName) == "table" then
+				local Config = SubName
+				SubName = Config.Name or "SubTab"
+				SubIcon = Config.Icon
+			end
+
+			SubName = tostring(SubName or "SubTab")
+
 			local Index = #self.SubTabs + 1
 
 			local SubButton = New("TextButton", {
