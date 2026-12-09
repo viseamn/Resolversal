@@ -1023,7 +1023,7 @@ function GroupProto:AddLabel(Info)
 		Size = Info.Size or 11
 	end
 
-	local Label = New("TextLabel", {
+	local Instance = New("TextLabel", {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Library.Font,
@@ -1039,11 +1039,17 @@ function GroupProto:AddLabel(Info)
 		Parent = self.Container,
 	})
 
+	local Label = { Instance = Instance, Type = "Label" }
+
 	function Label:SetText(NewText)
-		Label.Text = NewText
+		Instance.Text = NewText
 	end
 
-	return Label
+	function Label:SetVisible(Visible)
+		Instance.Visible = Visible
+	end
+
+	return setmetatable(Label, { __index = Instance })
 end
 
 function GroupProto:AddButton(Info)
@@ -1055,7 +1061,7 @@ function GroupProto:AddButton(Info)
 		Callback = Info.Callback or Info.Func
 	end
 
-	local Button = New("TextButton", {
+	local Instance = New("TextButton", {
 		BackgroundColor3 = "Panel",
 		BorderSizePixel = 0,
 		Font = Library.Font,
@@ -1066,16 +1072,26 @@ function GroupProto:AddButton(Info)
 		TextSize = 11,
 		Parent = self.Container,
 	})
-	Corner(Button, 5)
-	Stroke(Button, "Outline")
+	Corner(Instance, 5)
+	Stroke(Instance, "Outline")
 
-	Button.MouseButton1Click:Connect(function()
+	Instance.MouseButton1Click:Connect(function()
 		if Callback then
 			Callback()
 		end
 	end)
 
-	return Button
+	local Button = { Instance = Instance, Type = "Button" }
+
+	function Button:SetText(NewText)
+		Instance.Text = NewText
+	end
+
+	function Button:SetVisible(Visible)
+		Instance.Visible = Visible
+	end
+
+	return setmetatable(Button, { __index = Instance })
 end
 
 function GroupProto:NextOrder()
