@@ -26,16 +26,19 @@ local Window = Library:CreateWindow({
     Size = UDim2.fromOffset(596, 420),
 })
 
-local Tab = Window:AddTab("Combat", "shield")
+local Tab    = Window:AddTab("Combat", "shield")        -- sidebar row
+local Sub    = Tab:AddSubTab("Combat", "shield")        -- pill row above the cards
 
-local Left  = Tab:AddLeftGroupbox("Section 1")
-local Right = Tab:AddRightGroupbox("Section 1")
+local Left  = Sub:AddLeftGroupbox("Section 1")          -- card
+local Right = Sub:AddRightGroupbox("Section 1")         -- card
 
 Left:AddToggle("Idx", { Text = "Toggle", Default = true })
 Left:AddSlider("Idx", { Text = "Slider", Min = 0, Max = 100, Default = 50, Rounding = 1, Suffix = "%" })
 Left:AddDropdown("Idx", { Text = "Dropdown", Values = { "a", "b" }, Default = "a" })
 Left:AddLabel("Text")
 Left:AddButton({ Text = "Button", Callback = function() end })
+
+-- no AddSubTab call? Tab:AddLeftGroupbox lazily creates one named after the tab.
 ```
 
 ## Notes

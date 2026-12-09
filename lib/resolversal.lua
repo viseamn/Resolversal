@@ -35,6 +35,7 @@ Library.Scheme = {
 	Background = Color3.fromRGB(10, 10, 14),
 	Panel = Color3.fromRGB(22, 22, 28),
 	PanelHigh = Color3.fromRGB(31, 31, 39),
+	Card = Color3.fromRGB(17, 17, 22),
 	Outline = Color3.fromRGB(32, 32, 40),
 	Text = Color3.fromRGB(232, 232, 240),
 	TextDim = Color3.fromRGB(110, 110, 124),
@@ -86,6 +87,7 @@ local ColorNames = {
 	Background = true,
 	Panel = true,
 	PanelHigh = true,
+	Card = true,
 	Outline = true,
 	Text = true,
 	TextDim = true,
@@ -215,6 +217,8 @@ end
 --==================================================================
 -- WINDOW
 --==================================================================
+
+local SubTabProto = {}
 
 function Library:CreateWindow(Info)
 	Info = Info or {}
@@ -401,69 +405,156 @@ function Library:CreateWindow(Info)
 			Parent = Content,
 		})
 
-		-- tab pill
-		local Pill = New("Frame", {
-			BackgroundColor3 = "Panel",
-			AnchorPoint = Vector2.new(0.5, 0),
-			BorderSizePixel = 0,
-			Position = UDim2.new(0.5, 0, 0, 6),
-			Size = UDim2.fromOffset(100, 20),
+		-- subtab bar
+		local SubTabBar = New("Frame", {
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(0, 8),
+			Size = UDim2.new(1, 0, 0, 22),
 			Parent = Page,
 		})
-		Corner(Pill, 6)
 
-		local PillIcon = MakeIcon(Pill, Icon, 11, "Text", UDim2.fromOffset(10, 4))
-
-		New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Position = UDim2.fromOffset(PillIcon and 26 or 0, 0),
-			Size = UDim2.new(1, PillIcon and -30 or 0, 1, 0),
-			Text = Name,
-			TextColor3 = "Text",
-			TextSize = 11,
-			TextXAlignment = PillIcon and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center,
-			Parent = Pill,
+		New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 4),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			Parent = SubTabBar,
 		})
 
-		-- columns
-		local Columns = New("Frame", {
+		local SubTabPages = New("Frame", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 34),
-			Size = UDim2.new(1, 0, 1, -34),
+			Position = UDim2.fromOffset(0, 38),
+			Size = UDim2.new(1, 0, 1, -38),
 			Parent = Page,
 		})
+
+		Tab.SubTabs = {}
 
 		local ColumnWidth = (Width - SidebarWidth - ContentPadLeft - ContentPadRight - ColumnGap) / 2
 
-		local LeftColumn = New("Frame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(ContentPadLeft, 0),
-			Size = UDim2.new(0, ColumnWidth, 1, 0),
-			Parent = Columns,
-		})
-		New("UIListLayout", {
-			Padding = UDim.new(0, 18),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Parent = LeftColumn,
-		})
+		function Tab:AddSubTab(SubName, SubIcon)
+			local Index = #self.SubTabs + 1
 
-		local RightColumn = New("Frame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(ContentPadLeft + ColumnWidth + ColumnGap, 0),
-			Size = UDim2.new(0, ColumnWidth, 1, 0),
-			Parent = Columns,
-		})
-		New("UIListLayout", {
-			Padding = UDim.new(0, 18),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Parent = RightColumn,
-		})
+			local SubButton = New("TextButton", {
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = "Panel",
+				BorderSizePixel = 0,
+				LayoutOrder = Index,
+				Size = UDim2.fromOffset(0, 22),
+				Text = "",
+				Parent = SubTabBar,
+			})
+			Corner(SubButton, 6)
+
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 9),
+				PaddingRight = UDim.new(0, 9),
+				Parent = SubButton,
+			})
+
+			New("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, 5),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Parent = SubButton,
+			})
+
+			local SubIconImage = MakeIcon(SubButton, SubIcon, 12, "TextDim", UDim2.fromOffset(0, 0))
+			if SubIconImage then
+				SubIconImage.LayoutOrder = 1
+			end
+
+			local SubLabel = New("TextLabel", {
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				Font = Library.Font,
+				LayoutOrder = 2,
+				Size = UDim2.fromOffset(0, 22),
+				Text = SubName,
+				TextColor3 = "TextDim",
+				TextSize = 11,
+				Parent = SubButton,
+			})
+
+			local SubPage = New("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				Visible = false,
+				Parent = SubTabPages,
+			})
+
+			local LeftColumn = New("Frame", {
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(ContentPadLeft, 0),
+				Size = UDim2.new(0, ColumnWidth, 1, 0),
+				Parent = SubPage,
+			})
+			New("UIListLayout", {
+				Padding = UDim.new(0, 14),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Parent = LeftColumn,
+			})
+
+			local RightColumn = New("Frame", {
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(ContentPadLeft + ColumnWidth + ColumnGap, 0),
+				Size = UDim2.new(0, ColumnWidth, 1, 0),
+				Parent = SubPage,
+			})
+			New("UIListLayout", {
+				Padding = UDim.new(0, 14),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Parent = RightColumn,
+			})
+
+			local SubTab = {
+				Name = SubName,
+				Icon = SubIcon,
+				Button = SubButton,
+				Label = SubLabel,
+				IconImage = SubIconImage,
+				Page = SubPage,
+				LeftColumn = LeftColumn,
+				RightColumn = RightColumn,
+				Tab = self,
+			}
+
+			function SubTab:Show()
+				for _, Other in pairs(Tab.SubTabs) do
+					Other.Page.Visible = false
+					Other.Button.BackgroundColor3 = Scheme.Panel
+					Other.Label.TextColor3 = Scheme.TextDim
+					if Other.IconImage then
+						Other.IconImage.ImageColor3 = Scheme.TextDim
+					end
+				end
+
+				SubPage.Visible = true
+				SubButton.BackgroundColor3 = Scheme.PanelHigh
+				SubLabel.TextColor3 = Scheme.Text
+				if SubIconImage then
+					SubIconImage.ImageColor3 = Scheme.Text
+				end
+				Tab.ActiveSubTab = SubTab
+			end
+
+			SubButton.MouseButton1Click:Connect(function()
+				SubTab:Show()
+			end)
+
+			table.insert(self.SubTabs, SubTab)
+
+			if #self.SubTabs == 1 then
+				SubTab:Show()
+			end
+
+			return setmetatable(SubTab, { __index = SubTabProto })
+		end
 
 		Tab.Button = Button
 		Tab.Page = Page
-		Tab.LeftColumn = LeftColumn
-		Tab.RightColumn = RightColumn
 		Tab.Label = Label
 		Tab.IconImage = IconImage
 
@@ -1102,14 +1193,32 @@ end
 local function CreateGroupbox(Tab, Column, Name)
 	local Holder = New("Frame", {
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
+		BackgroundColor3 = "Card",
+		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 0),
 		Parent = Column,
+	})
+	Corner(Holder, 8)
+	Stroke(Holder, "Outline")
+
+	New("UIPadding", {
+		PaddingTop = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 10),
+		Parent = Holder,
+	})
+
+	New("UIListLayout", {
+		Padding = UDim.new(0, 9),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = Holder,
 	})
 
 	New("TextLabel", {
 		BackgroundTransparency = 1,
 		Font = Library.Font,
+		LayoutOrder = 0,
 		Size = UDim2.new(1, 0, 0, 14),
 		Text = Name,
 		TextColor3 = "TextDim",
@@ -1121,7 +1230,7 @@ local function CreateGroupbox(Tab, Column, Name)
 	local Container = New("Frame", {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 20),
+		LayoutOrder = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		Parent = Holder,
 	})
@@ -1146,18 +1255,39 @@ local function CreateGroupbox(Tab, Column, Name)
 	return Group
 end
 
-local TabProto = {}
 
-function TabProto:AddLeftGroupbox(Name)
+
+function SubTabProto:AddLeftGroupbox(Name)
 	return CreateGroupbox(self, self.LeftColumn, Name)
 end
 
-function TabProto:AddRightGroupbox(Name)
+function SubTabProto:AddRightGroupbox(Name)
 	return CreateGroupbox(self, self.RightColumn, Name)
 end
 
-function TabProto:AddGroupbox(Name)
+function SubTabProto:AddGroupbox(Name)
 	return CreateGroupbox(self, self.LeftColumn, Name)
+end
+
+local TabProto = {}
+
+function TabProto:DefaultSubTab()
+	if not self._DefaultSubTab then
+		self._DefaultSubTab = self:AddSubTab(self.Name, self.Icon)
+	end
+	return self._DefaultSubTab
+end
+
+function TabProto:AddLeftGroupbox(Name)
+	return self:DefaultSubTab():AddLeftGroupbox(Name)
+end
+
+function TabProto:AddRightGroupbox(Name)
+	return self:DefaultSubTab():AddRightGroupbox(Name)
+end
+
+function TabProto:AddGroupbox(Name)
+	return self:DefaultSubTab():AddGroupbox(Name)
 end
 
 -- tabs get the prototype
