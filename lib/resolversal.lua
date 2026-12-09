@@ -81,6 +81,8 @@ local ColorProps = {
 	BackgroundColor3 = true,
 	TextColor3 = true,
 	ImageColor3 = true,
+	Color = true,
+	PlaceholderColor3 = true,
 }
 
 local ColorNames = {
