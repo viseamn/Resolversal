@@ -1,7 +1,6 @@
 -- resolversal.lua
--- Resolversal UI library — built from scratch.
--- Base pass: window, sidebar, tabs, groupboxes, five element types.
--- Plain Lua syntax so it parses clean; Roblox executor runtime.
+-- Resolversal UI library. Written from scratch, no vendor code.
+-- Plain Lua syntax; Roblox executor runtime.
 
 local cloneref = cloneref or function(instance)
 	return instance
@@ -28,20 +27,18 @@ local Library = {}
 Library.Options = {}
 Library.Toggles = {}
 Library.Flags = {}
-Library.Connections = {}
 
-Library.CornerRadius = 8
+Library.CornerRadius = 10
 Library.ToggleKeybind = Enum.KeyCode.RightShift
-Library.Accent = Color3.fromRGB(139, 123, 245)
 
 Library.Scheme = {
-	Background = Color3.fromRGB(15, 15, 19),
-	Panel = Color3.fromRGB(26, 26, 32),
-	PanelHigh = Color3.fromRGB(33, 33, 40),
-	Outline = Color3.fromRGB(38, 38, 46),
-	Text = Color3.fromRGB(235, 235, 242),
-	TextDim = Color3.fromRGB(122, 122, 136),
-	Accent = Color3.fromRGB(139, 123, 245),
+	Background = Color3.fromRGB(10, 10, 14),
+	Panel = Color3.fromRGB(22, 22, 28),
+	PanelHigh = Color3.fromRGB(31, 31, 39),
+	Outline = Color3.fromRGB(32, 32, 40),
+	Text = Color3.fromRGB(232, 232, 240),
+	TextDim = Color3.fromRGB(110, 110, 124),
+	Accent = Color3.fromRGB(124, 108, 240),
 	Red = Color3.fromRGB(235, 82, 82),
 	White = Color3.fromRGB(255, 255, 255),
 }
@@ -54,12 +51,6 @@ local Scheme = Library.Scheme
 --==================================================================
 -- HELPERS
 --==================================================================
-
-local ColorProps = {
-	BackgroundColor3 = true,
-	TextColor3 = true,
-	ImageColor3 = true,
-}
 
 local Icons = {
 	shield = "\u{25C8}",
@@ -85,6 +76,12 @@ local function ResolveIcon(Icon)
 	end
 	return "\u{2022}"
 end
+
+local ColorProps = {
+	BackgroundColor3 = true,
+	TextColor3 = true,
+	ImageColor3 = true,
+}
 
 local ColorNames = {
 	Background = true,
@@ -129,16 +126,6 @@ local function Stroke(Parent, ColorName, Thickness)
 		Color = ColorName or "Outline",
 		Thickness = Thickness or 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Parent = Parent,
-	})
-end
-
-local function Padding(Parent, Top, Right, Bottom, Left)
-	return New("UIPadding", {
-		PaddingTop = UDim.new(0, Top or 0),
-		PaddingRight = UDim.new(0, Right or Top or 0),
-		PaddingBottom = UDim.new(0, Bottom or Top or 0),
-		PaddingLeft = UDim.new(0, Left or Right or Top or 0),
 		Parent = Parent,
 	})
 end
@@ -202,13 +189,19 @@ end
 function Library:CreateWindow(Info)
 	Info = Info or {}
 
-	local Width = 620
-	local Height = 470
+	local Width = 596
+	local Height = 420
 
 	if Info.Size then
 		Width = Info.Size.X.Offset
 		Height = Info.Size.Y.Offset
 	end
+
+	local HeaderHeight = 46
+	local SidebarWidth = 176
+	local ContentPadLeft = 20
+	local ContentPadRight = 16
+	local ColumnGap = 14
 
 	local ScreenGui = New("ScreenGui", {
 		Name = "Resolversal",
@@ -229,7 +222,7 @@ function Library:CreateWindow(Info)
 		Size = UDim2.fromOffset(Width, Height),
 		Parent = ScreenGui,
 	})
-	Corner(Main, Info.CornerRadius or 8)
+	Corner(Main, Info.CornerRadius or 10)
 	Stroke(Main, "Outline")
 
 	local Window = {
@@ -237,77 +230,68 @@ function Library:CreateWindow(Info)
 		Main = Main,
 		Tabs = {},
 		ActiveTab = nil,
-		Connections = {},
 	}
 
-	--// Header
-	local Header = New("Frame", {
+	--// Wordmark
+	New("TextLabel", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 44),
+		Font = Library.FontBold,
+		Position = UDim2.fromOffset(18, 14),
+		Size = UDim2.fromOffset(18, 18),
+		Text = "\u{2726}",
+		TextColor3 = "Accent",
+		TextSize = 15,
 		Parent = Main,
 	})
-
-	local Logo = New("Frame", {
-		BackgroundColor3 = "Accent",
-		Position = UDim2.fromOffset(16, 14),
-		Size = UDim2.fromOffset(16, 16),
-		Parent = Header,
-	})
-	Corner(Logo, 5)
 
 	New("TextLabel", {
 		BackgroundTransparency = 1,
 		Font = Library.FontBold,
 		Position = UDim2.fromOffset(40, 14),
-		Size = UDim2.fromOffset(160, 16),
+		Size = UDim2.fromOffset(200, 18),
 		Text = Info.Title or "Resolversal",
 		TextColor3 = "Text",
-		TextSize = 13,
+		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = Header,
+		Parent = Main,
 	})
 
 	local DragZone = New("TextButton", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -220, 1, 0),
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(1, 0, 0, HeaderHeight),
 		Text = "",
-		Parent = Header,
+		ZIndex = 5,
+		Parent = Main,
 	})
 
 	Dragify(Main, DragZone)
 
-	--// Body
-	local Body = New("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 44),
-		Size = UDim2.new(1, 0, 1, -44),
-		Parent = Main,
-	})
-
 	--// Sidebar
 	local Sidebar = New("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(0, 160, 1, 0),
-		Parent = Body,
+		Position = UDim2.fromOffset(0, HeaderHeight),
+		Size = UDim2.new(0, SidebarWidth, 1, -HeaderHeight),
+		Parent = Main,
 	})
 
 	local SearchHolder = New("Frame", {
 		BackgroundColor3 = "Panel",
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -24, 0, 26),
+		Position = UDim2.fromOffset(16, 4),
+		Size = UDim2.new(0, 144, 0, 20),
 		Parent = Sidebar,
 	})
-	Corner(SearchHolder, 6)
+	Corner(SearchHolder, 5)
 
 	New("TextLabel", {
 		BackgroundTransparency = 1,
 		Font = Library.Font,
-		Position = UDim2.fromOffset(9, 0),
-		Size = UDim2.fromOffset(12, 26),
-		Text = "o",
+		Position = UDim2.fromOffset(7, 0),
+		Size = UDim2.fromOffset(10, 20),
+		Text = "\u{2315}",
 		TextColor3 = "TextDim",
-		TextSize = 11,
+		TextSize = 10,
 		Parent = SearchHolder,
 	})
 
@@ -317,24 +301,24 @@ function Library:CreateWindow(Info)
 		Font = Library.Font,
 		PlaceholderText = "Search...",
 		PlaceholderColor3 = Scheme.TextDim,
-		Position = UDim2.fromOffset(26, 0),
-		Size = UDim2.new(1, -34, 1, 0),
+		Position = UDim2.fromOffset(22, 0),
+		Size = UDim2.new(1, -28, 1, 0),
 		Text = "",
 		TextColor3 = "Text",
-		TextSize = 12,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = SearchHolder,
 	})
 
 	local TabList = New("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(12, 36),
-		Size = UDim2.new(1, -24, 1, -36),
+		Position = UDim2.fromOffset(16, 36),
+		Size = UDim2.new(1, -32, 1, -36),
 		Parent = Sidebar,
 	})
 
 	New("UIListLayout", {
-		Padding = UDim.new(0, 2),
+		Padding = UDim.new(0, 1),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = TabList,
 	})
@@ -342,18 +326,18 @@ function Library:CreateWindow(Info)
 	--// Content
 	local Content = New("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(160, 0),
-		Size = UDim2.new(1, -160, 1, 0),
-		Parent = Body,
+		Position = UDim2.fromOffset(SidebarWidth, HeaderHeight),
+		Size = UDim2.new(1, -SidebarWidth, 1, -HeaderHeight),
+		Parent = Main,
 	})
 
 	--// Window methods
 	function Window:AddTab(Name, Icon)
 		Icon = ResolveIcon(Icon)
+
 		local Tab = {
 			Name = Name,
 			Icon = Icon,
-			Buttons = {},
 			Groups = {},
 			Order = #self.Tabs + 1,
 		}
@@ -362,31 +346,31 @@ function Library:CreateWindow(Info)
 			BackgroundColor3 = "Panel",
 			BackgroundTransparency = 1,
 			LayoutOrder = Tab.Order,
-			Size = UDim2.new(1, 0, 0, 30),
+			Size = UDim2.new(1, 0, 0, 26),
 			Text = "",
 			Parent = TabList,
 		})
-		Corner(Button, 6)
+		Corner(Button, 5)
 
 		local IconLabel = New("TextLabel", {
 			BackgroundTransparency = 1,
 			Font = Library.Font,
-			Position = UDim2.fromOffset(10, 0),
-			Size = UDim2.fromOffset(16, 30),
-			Text = Tab.Icon,
+			Position = UDim2.fromOffset(6, 0),
+			Size = UDim2.fromOffset(14, 26),
+			Text = Icon,
 			TextColor3 = "TextDim",
-			TextSize = 13,
+			TextSize = 12,
 			Parent = Button,
 		})
 
 		local Label = New("TextLabel", {
 			BackgroundTransparency = 1,
 			Font = Library.Font,
-			Position = UDim2.fromOffset(32, 0),
-			Size = UDim2.new(1, -40, 1, 0),
+			Position = UDim2.fromOffset(26, 0),
+			Size = UDim2.new(1, -32, 1, 0),
 			Text = Name,
 			TextColor3 = "TextDim",
-			TextSize = 13,
+			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = Button,
 		})
@@ -398,13 +382,13 @@ function Library:CreateWindow(Info)
 			Parent = Content,
 		})
 
-		-- tab pill header
+		-- tab pill
 		local Pill = New("Frame", {
 			BackgroundColor3 = "Panel",
 			AnchorPoint = Vector2.new(0.5, 0),
 			BorderSizePixel = 0,
-			Position = UDim2.new(0.5, 0, 0, 4),
-			Size = UDim2.fromOffset(96, 22),
+			Position = UDim2.new(0.5, 0, 0, 6),
+			Size = UDim2.fromOffset(100, 20),
 			Parent = Page,
 		})
 		Corner(Pill, 6)
@@ -413,12 +397,13 @@ function Library:CreateWindow(Info)
 			BackgroundTransparency = 1,
 			Font = Library.Font,
 			Size = UDim2.fromScale(1, 1),
-			Text = Tab.Icon ~= "" and (Tab.Icon .. "  " .. Name) or Name,
+			Text = Icon ~= "" and (Icon .. "   " .. Name) or Name,
 			TextColor3 = "Text",
-			TextSize = 12,
+			TextSize = 11,
 			Parent = Pill,
 		})
 
+		-- columns
 		local Columns = New("Frame", {
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(0, 34),
@@ -426,26 +411,28 @@ function Library:CreateWindow(Info)
 			Parent = Page,
 		})
 
+		local ColumnWidth = (Width - SidebarWidth - ContentPadLeft - ContentPadRight - ColumnGap) / 2
+
 		local LeftColumn = New("Frame", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(10, 0),
-			Size = UDim2.new(0.5, -14, 1, 0),
+			Position = UDim2.fromOffset(ContentPadLeft, 0),
+			Size = UDim2.new(0, ColumnWidth, 1, 0),
 			Parent = Columns,
 		})
 		New("UIListLayout", {
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, 18),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Parent = LeftColumn,
 		})
 
 		local RightColumn = New("Frame", {
 			BackgroundTransparency = 1,
-			Position = UDim2.new(0.5, 4, 0, 0),
-			Size = UDim2.new(0.5, -14, 1, 0),
+			Position = UDim2.fromOffset(ContentPadLeft + ColumnWidth + ColumnGap, 0),
+			Size = UDim2.new(0, ColumnWidth, 1, 0),
 			Parent = Columns,
 		})
 		New("UIListLayout", {
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, 18),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Parent = RightColumn,
 		})
@@ -454,6 +441,8 @@ function Library:CreateWindow(Info)
 		Tab.Page = Page
 		Tab.LeftColumn = LeftColumn
 		Tab.RightColumn = RightColumn
+		Tab.Label = Label
+		Tab.IconLabel = IconLabel
 
 		function Tab:Show()
 			for _, Other in pairs(Window.Tabs) do
@@ -464,7 +453,7 @@ function Library:CreateWindow(Info)
 			end
 
 			Page.Visible = true
-			Button.BackgroundTransparency = 0.55
+			Button.BackgroundTransparency = 0.75
 			Label.TextColor3 = Scheme.Text
 			IconLabel.TextColor3 = Scheme.Text
 			Window.ActiveTab = Tab
@@ -473,9 +462,6 @@ function Library:CreateWindow(Info)
 		Button.MouseButton1Click:Connect(function()
 			Tab:Show()
 		end)
-
-		Tab.Label = Label
-		Tab.IconLabel = IconLabel
 
 		table.insert(self.Tabs, Tab)
 
@@ -497,13 +483,11 @@ function Library:CreateWindow(Info)
 	end
 
 	function Window:Toggle(Value)
-		local Visible
 		if Value == nil then
-			Visible = not Main.Visible
+			Main.Visible = not Main.Visible
 		else
-			Visible = Value
+			Main.Visible = Value
 		end
-		Main.Visible = Visible
 	end
 
 	function Window:Destroy()
@@ -512,7 +496,6 @@ function Library:CreateWindow(Info)
 
 	Library.Window = Window
 
-	--// Toggle key
 	UserInputService.InputBegan:Connect(function(Input, GameProcessed)
 		if GameProcessed then
 			return
@@ -529,613 +512,596 @@ end
 -- GROUPBOX
 --==================================================================
 
-local function CreateGroupbox(Tab, Column, Name)
+local GroupProto = {}
+
+function GroupProto:AddToggle(Idx, Info)
+	Info = Info or {}
+
+	local Row = New("TextButton", {
+		BackgroundTransparency = 1,
+		LayoutOrder = self:NextOrder(),
+		Size = UDim2.new(1, 0, 0, 18),
+		Text = "",
+		Parent = self.Container,
+	})
+
+	New("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		Size = UDim2.new(1, -22, 1, 0),
+		Text = Info.Text or Idx,
+		TextColor3 = "Text",
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = Row,
+	})
+
+	local Box = New("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		BackgroundColor3 = "Panel",
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromOffset(14, 14),
+		Parent = Row,
+	})
+	Corner(Box, 3)
+	local BoxStroke = Stroke(Box, "Outline")
+
+	local Tick = New("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Library.FontBold,
+		Size = UDim2.fromScale(1, 1),
+		Text = "\u{2713}",
+		TextColor3 = "White",
+		TextSize = 9,
+		TextTransparency = 1,
+		Parent = Box,
+	})
+
+	local Toggle = {
+		Type = "Toggle",
+		Idx = Idx,
+		Value = Info.Default == true,
+		Disabled = Info.Disabled == true,
+	}
+
+	function Toggle:Display()
+		if Toggle.Value then
+			Box.BackgroundColor3 = Scheme.Accent
+			BoxStroke.Transparency = 1
+			Tick.TextTransparency = 0
+		else
+			Box.BackgroundColor3 = Scheme.Panel
+			BoxStroke.Transparency = 0
+			Tick.TextTransparency = 1
+		end
+	end
+
+	function Toggle:SetValue(NewValue)
+		Toggle.Value = NewValue and true or false
+		Toggle:Display()
+		if Info.Callback then
+			Info.Callback(Toggle.Value)
+		end
+		if Info.Changed then
+			Info.Changed(Toggle.Value)
+		end
+	end
+
+	function Toggle:OnChanged(Func)
+		Info.Changed = Func
+	end
+
+	Row.MouseButton1Click:Connect(function()
+		if Toggle.Disabled then
+			return
+		end
+		Toggle:SetValue(not Toggle.Value)
+	end)
+
+	Toggle:Display()
+
+	Library.Options[Idx] = Toggle
+	Library.Toggles[Idx] = Toggle
+
+	return Toggle
+end
+
+function GroupProto:AddSlider(Idx, Info)
+	Info = Info or {}
+
+	local Min = Info.Min or 0
+	local Max = Info.Max or 100
+	local Step = Info.Rounding or 0
+
 	local Holder = New("Frame", {
 		BackgroundTransparency = 1,
+		LayoutOrder = self:NextOrder(),
+		Size = UDim2.new(1, 0, 0, 26),
+		Parent = self.Container,
+	})
+
+	New("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		Size = UDim2.new(1, -60, 0, 13),
+		Text = Info.Text or Idx,
+		TextColor3 = "Text",
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = Holder,
+	})
+
+	local ValueLabel = New("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0),
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 60, 0, 13),
+		Text = "",
+		TextColor3 = "TextDim",
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = Holder,
+	})
+
+	local Bar = New("TextButton", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 16),
+		Size = UDim2.new(1, 0, 0, 10),
+		Text = "",
+		Parent = Holder,
+	})
+
+	local Track = New("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = "PanelHigh",
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.new(1, 0, 0, 3),
+		Parent = Bar,
+	})
+	Corner(Track, 2)
+
+	local Fill = New("Frame", {
+		BackgroundColor3 = "Accent",
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+		Parent = Track,
+	})
+	Corner(Fill, 2)
+
+	local Knob = New("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = "Text",
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromOffset(9, 9),
+		ZIndex = 3,
+		Parent = Bar,
+	})
+	Corner(Knob, 5)
+
+	local Slider = {
+		Type = "Slider",
+		Idx = Idx,
+		Value = Info.Default or Min,
+		Min = Min,
+		Max = Max,
+		Disabled = Info.Disabled == true,
+	}
+
+	function Slider:Display()
+		local X = 0
+		if Slider.Max ~= Slider.Min then
+			X = (Slider.Value - Slider.Min) / (Slider.Max - Slider.Min)
+		end
+		X = math.clamp(X, 0, 1)
+
+		Fill.Size = UDim2.fromScale(X, 1)
+		Knob.Position = UDim2.fromScale(X, 0.5)
+
+		local Text
+		if Info.FormatDisplayValue then
+			Text = Info.FormatDisplayValue(Slider, Slider.Value)
+		else
+			Text = TrimNumber(Slider.Value) .. (Info.Suffix or "")
+		end
+		ValueLabel.Text = tostring(Text)
+	end
+
+	function Slider:SetValue(NewValue)
+		local Number = tonumber(NewValue)
+		if not Number then
+			return
+		end
+
+		Number = math.clamp(Number, Slider.Min, Slider.Max)
+		Number = Round(Number, Step)
+
+		if Number == Slider.Value then
+			return
+		end
+
+		Slider.Value = Number
+		Slider:Display()
+
+		if Info.Callback then
+			Info.Callback(Slider.Value)
+		end
+		if Info.Changed then
+			Info.Changed(Slider.Value)
+		end
+	end
+
+	function Slider:OnChanged(Func)
+		Info.Changed = Func
+	end
+
+	function Slider:SetMax(NewMax)
+		Slider.Max = NewMax
+		Slider:Display()
+	end
+
+	function Slider:SetMin(NewMin)
+		Slider.Min = NewMin
+		Slider:Display()
+	end
+
+	local Dragging = false
+
+	local function UpdateFromInput(Input)
+		local Relative = (Input.Position.X - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X
+		Relative = math.clamp(Relative, 0, 1)
+		Slider:SetValue(Slider.Min + (Slider.Max - Slider.Min) * Relative)
+	end
+
+	Bar.InputBegan:Connect(function(Input)
+		if Slider.Disabled then
+			return
+		end
+		if Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch then
+			Dragging = true
+			UpdateFromInput(Input)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(Input)
+		if not Dragging then
+			return
+		end
+		if Input.UserInputType == Enum.UserInputType.MouseMovement
+			or Input.UserInputType == Enum.UserInputType.Touch then
+			UpdateFromInput(Input)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch then
+			Dragging = false
+		end
+	end)
+
+	Slider:Display()
+
+	Library.Options[Idx] = Slider
+
+	return Slider
+end
+
+function GroupProto:AddDropdown(Idx, Info)
+	Info = Info or {}
+
+	local Values = {}
+	for _, Value in ipairs(Info.Values or {}) do
+		table.insert(Values, Value)
+	end
+
+	local Multi = Info.Multi == true
+	local Value
+
+	if Multi then
+		Value = {}
+		if type(Info.Default) == "table" then
+			for Key, State in pairs(Info.Default) do
+				if State then
+					Value[Key] = true
+				end
+			end
+		end
+	else
+		Value = Info.Default or Values[1]
+	end
+
+	local Row = New("Frame", {
+		BackgroundTransparency = 1,
+		LayoutOrder = self:NextOrder(),
+		Size = UDim2.new(1, 0, 0, 40),
+		Parent = self.Container,
+	})
+
+	New("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		Size = UDim2.new(1, 0, 0, 13),
+		Text = Info.Text or Idx,
+		TextColor3 = "Text",
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = Row,
+	})
+
+	local Field = New("TextButton", {
+		BackgroundColor3 = "Panel",
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 17),
+		Size = UDim2.new(1, 0, 0, 22),
+		Text = "",
+		Parent = Row,
+	})
+	Corner(Field, 5)
+	Stroke(Field, "Outline")
+
+	local FieldLabel = New("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		Position = UDim2.fromOffset(8, 0),
+		Size = UDim2.new(1, -26, 1, 0),
+		Text = "",
+		TextColor3 = "TextDim",
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = Field,
+	})
+
+	New("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(10, 10),
+		Text = "\u{2304}",
+		TextColor3 = "TextDim",
+		TextSize = 10,
+		Parent = Field,
+	})
+
+	local Dropdown = {
+		Type = "Dropdown",
+		Idx = Idx,
+		Value = Value,
+		Values = Values,
+		Multi = Multi,
+		Open = false,
+		Disabled = Info.Disabled == true,
+		Buttons = {},
+	}
+
+	local function DisplayValue()
+		if Multi then
+			local Picked = {}
+			for Key, State in pairs(Dropdown.Value) do
+				if State then
+					table.insert(Picked, Key)
+				end
+			end
+			if #Picked == 0 then
+				FieldLabel.Text = "..."
+			else
+				FieldLabel.Text = table.concat(Picked, ", ")
+			end
+		else
+			FieldLabel.Text = tostring(Dropdown.Value or "...")
+		end
+	end
+
+	function Dropdown:Close()
+		for _, Button in pairs(self.Buttons) do
+			Button:Destroy()
+		end
+		self.Buttons = {}
+		self.Open = false
+	end
+
+	function Dropdown:OpenList()
+		self:Close()
+
+		for Index, Option in ipairs(self.Values) do
+			local OptionRow = New("TextButton", {
+				BackgroundColor3 = "Panel",
+				BackgroundTransparency = 0.1,
+				Position = UDim2.fromOffset(0, 24 + (Index - 1) * 20),
+				Size = UDim2.new(1, 0, 0, 20),
+				Text = "",
+				ZIndex = 10,
+				Parent = Field,
+			})
+
+			New("TextLabel", {
+				BackgroundTransparency = 1,
+				Font = Library.Font,
+				Position = UDim2.fromOffset(8, 0),
+				Size = UDim2.new(1, -16, 1, 0),
+				Text = tostring(Option),
+				TextColor3 = "Text",
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 10,
+				Parent = OptionRow,
+			})
+
+			OptionRow.MouseButton1Click:Connect(function()
+				if Dropdown.Multi then
+					if Dropdown.Value[Option] then
+						Dropdown.Value[Option] = nil
+					else
+						Dropdown.Value[Option] = true
+					end
+				else
+					Dropdown.Value = Option
+					Dropdown:Close()
+				end
+
+				DisplayValue()
+
+				if Info.Callback then
+					Info.Callback(Dropdown.Value)
+				end
+				if Info.Changed then
+					Info.Changed(Dropdown.Value)
+				end
+			end)
+
+			table.insert(self.Buttons, OptionRow)
+		end
+
+		self.Open = true
+	end
+
+	Field.MouseButton1Click:Connect(function()
+		if Dropdown.Disabled then
+			return
+		end
+		if Dropdown.Open then
+			Dropdown:Close()
+		else
+			Dropdown:OpenList()
+		end
+	end)
+
+	function Dropdown:SetValue(NewValue)
+		Dropdown.Value = NewValue
+		DisplayValue()
+	end
+
+	function Dropdown:OnChanged(Func)
+		Info.Changed = Func
+	end
+
+	DisplayValue()
+
+	Library.Options[Idx] = Dropdown
+
+	return Dropdown
+end
+
+function GroupProto:AddLabel(Info)
+	local Text = Info
+	local Size = 11
+
+	if type(Info) == "table" then
+		Text = Info.Text or ""
+		Size = Info.Size or 11
+	end
+
+	local Label = New("TextLabel", {
 		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Font = Library.Font,
+		LayoutOrder = self:NextOrder(),
+		Size = UDim2.new(1, 0, 0, 0),
+		Text = Text,
+		TextColor3 = "Text",
+		TextSize = Size,
+		TextTransparency = 0.15,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = self.Container,
+	})
+
+	function Label:SetText(NewText)
+		Label.Text = NewText
+	end
+
+	return Label
+end
+
+function GroupProto:AddButton(Info)
+	local Text = Info
+	local Callback
+
+	if type(Info) == "table" then
+		Text = Info.Text or ""
+		Callback = Info.Callback or Info.Func
+	end
+
+	local Button = New("TextButton", {
+		BackgroundColor3 = "Panel",
+		BorderSizePixel = 0,
+		Font = Library.Font,
+		LayoutOrder = self:NextOrder(),
+		Size = UDim2.new(1, 0, 0, 24),
+		Text = Text,
+		TextColor3 = "Text",
+		TextSize = 11,
+		Parent = self.Container,
+	})
+	Corner(Button, 5)
+	Stroke(Button, "Outline")
+
+	Button.MouseButton1Click:Connect(function()
+		if Callback then
+			Callback()
+		end
+	end)
+
+	return Button
+end
+
+function GroupProto:NextOrder()
+	self.ElementCount = (self.ElementCount or 0) + 1
+	return self.ElementCount
+end
+
+local function CreateGroupbox(Tab, Column, Name)
+	local Holder = New("Frame", {
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		Parent = Column,
 	})
 
 	New("TextLabel", {
 		BackgroundTransparency = 1,
-		Font = Library.FontBold,
-		Size = UDim2.new(1, 0, 0, 16),
+		Font = Library.Font,
+		Size = UDim2.new(1, 0, 0, 14),
 		Text = Name,
 		TextColor3 = "TextDim",
-		TextSize = 12,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = Holder,
 	})
 
 	local Container = New("Frame", {
-		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Position = UDim2.fromOffset(0, 22),
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 20),
 		Size = UDim2.new(1, 0, 0, 0),
 		Parent = Holder,
 	})
 
 	New("UIListLayout", {
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, 9),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = Container,
 	})
 
-	local Group = {
+	local Group = setmetatable({
 		Type = "Groupbox",
 		Name = Name,
 		Holder = Holder,
 		Container = Container,
 		Tab = Tab,
 		ElementCount = 0,
-	}
-
-	Group.__index = Group
-
-	local function NextOrder()
-		Group.ElementCount = Group.ElementCount + 1
-		return Group.ElementCount
-	end
-
-	--// Toggle (checkbox)
-	function Group:AddToggle(Idx, Info)
-		Info = Info or {}
-
-		local Value = Info.Default == true
-
-		local Row = New("TextButton", {
-			BackgroundTransparency = 1,
-			LayoutOrder = NextOrder(),
-			Size = UDim2.new(1, 0, 0, 20),
-			Text = "",
-			Parent = Container,
-		})
-
-		New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Size = UDim2.new(1, -24, 1, 0),
-			Text = Info.Text or Idx,
-			TextColor3 = "Text",
-			TextSize = 13,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = Row,
-		})
-
-		local Box = New("Frame", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			BackgroundColor3 = "Panel",
-			BorderSizePixel = 0,
-			Position = UDim2.fromScale(1, 0.5),
-			Size = UDim2.fromOffset(16, 16),
-			Parent = Row,
-		})
-		Corner(Box, 4)
-		local BoxStroke = Stroke(Box, "Outline")
-
-		local Tick = New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.FontBold,
-			Size = UDim2.fromScale(1, 1),
-			Text = "x",
-			TextColor3 = "White",
-			TextSize = 10,
-			TextTransparency = 1,
-			Parent = Box,
-		})
-
-		local Toggle = {
-			Type = "Toggle",
-			Idx = Idx,
-			Value = Value,
-			Disabled = Info.Disabled == true,
-			Connections = {},
-		}
-
-		function Toggle:Display()
-			if Toggle.Value then
-				Box.BackgroundColor3 = Scheme.Accent
-				BoxStroke.Transparency = 1
-				Tick.TextTransparency = 0
-			else
-				Box.BackgroundColor3 = Scheme.Panel
-				BoxStroke.Transparency = 0
-				Tick.TextTransparency = 1
-			end
-		end
-
-		function Toggle:SetValue(NewValue)
-			Toggle.Value = NewValue and true or false
-			Toggle:Display()
-			if Info.Callback then
-				Info.Callback(Toggle.Value)
-			end
-			if Info.Changed then
-				Info.Changed(Toggle.Value)
-			end
-		end
-
-		function Toggle:OnChanged(Func)
-			Info.Changed = Func
-		end
-
-		Row.MouseButton1Click:Connect(function()
-			if Toggle.Disabled then
-				return
-			end
-			Toggle:SetValue(not Toggle.Value)
-		end)
-
-		Toggle:Display()
-
-		Library.Options[Idx] = Toggle
-		Library.Toggles[Idx] = Toggle
-
-		return Toggle
-	end
-
-	--// Slider
-	function Group:AddSlider(Idx, Info)
-		Info = Info or {}
-
-		local Min = Info.Min or 0
-		local Max = Info.Max or 100
-		local Step = Info.Rounding or 0
-		local Value = Info.Default or Min
-
-		local Holder = New("Frame", {
-			BackgroundTransparency = 1,
-			LayoutOrder = NextOrder(),
-			Size = UDim2.new(1, 0, 0, 28),
-			Parent = Container,
-		})
-
-		New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Size = UDim2.new(1, -70, 0, 14),
-			Text = Info.Text or Idx,
-			TextColor3 = "Text",
-			TextSize = 13,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = Holder,
-		})
-
-		local ValueLabel = New("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0),
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Position = UDim2.new(1, 0, 0, 0),
-			Size = UDim2.new(0, 70, 0, 14),
-			Text = "",
-			TextColor3 = "TextDim",
-			TextSize = 13,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Parent = Holder,
-		})
-
-		local Bar = New("TextButton", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 18),
-			Size = UDim2.new(1, 0, 0, 10),
-			Text = "",
-			Parent = Holder,
-		})
-
-		local Track = New("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			BackgroundColor3 = "Outline",
-			BorderSizePixel = 0,
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.new(1, 0, 0, 4),
-			Parent = Bar,
-		})
-		Corner(Track, 2)
-
-		local Fill = New("Frame", {
-			BackgroundColor3 = "Accent",
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(0, 1),
-			Parent = Track,
-		})
-		Corner(Fill, 2)
-
-		local Knob = New("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = "Text",
-			BorderSizePixel = 0,
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromOffset(10, 10),
-			ZIndex = 3,
-			Parent = Bar,
-		})
-		Corner(Knob, 5)
-
-		local Slider = {
-			Type = "Slider",
-			Idx = Idx,
-			Value = Value,
-			Min = Min,
-			Max = Max,
-			Disabled = Info.Disabled == true,
-		}
-
-		function Slider:Display()
-			local X = 0
-			if Slider.Max ~= Slider.Min then
-				X = (Slider.Value - Slider.Min) / (Slider.Max - Slider.Min)
-			end
-			X = math.clamp(X, 0, 1)
-
-			Fill.Size = UDim2.fromScale(X, 1)
-			Knob.Position = UDim2.fromScale(X, 0.5)
-
-			local Text
-			if Info.FormatDisplayValue then
-				Text = Info.FormatDisplayValue(Slider, Slider.Value)
-			else
-				Text = TrimNumber(Slider.Value) .. (Info.Suffix or "")
-			end
-			ValueLabel.Text = tostring(Text)
-		end
-
-		function Slider:SetValue(NewValue)
-			local Number = tonumber(NewValue)
-			if not Number then
-				return
-			end
-
-			Number = math.clamp(Number, Slider.Min, Slider.Max)
-			Number = Round(Number, Step)
-
-			if Number == Slider.Value then
-				return
-			end
-
-			Slider.Value = Number
-			Slider:Display()
-
-			if Info.Callback then
-				Info.Callback(Slider.Value)
-			end
-			if Info.Changed then
-				Info.Changed(Slider.Value)
-			end
-		end
-
-		function Slider:OnChanged(Func)
-			Info.Changed = Func
-		end
-
-		function Slider:SetMax(NewMax)
-			Slider.Max = NewMax
-			Slider:SetValue(math.min(Slider.Value, NewMax))
-			Slider:Display()
-		end
-
-		function Slider:SetMin(NewMin)
-			Slider.Min = NewMin
-			Slider:SetValue(math.max(Slider.Value, NewMin))
-			Slider:Display()
-		end
-
-		local Dragging = false
-
-		local function UpdateFromInput(Input)
-			local Relative = (Input.Position.X - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X
-			Relative = math.clamp(Relative, 0, 1)
-			Slider:SetValue(Slider.Min + (Slider.Max - Slider.Min) * Relative)
-		end
-
-		Bar.InputBegan:Connect(function(Input)
-			if Slider.Disabled then
-				return
-			end
-			if Input.UserInputType == Enum.UserInputType.MouseButton1
-				or Input.UserInputType == Enum.UserInputType.Touch then
-				Dragging = true
-				UpdateFromInput(Input)
-			end
-		end)
-
-		UserInputService.InputChanged:Connect(function(Input)
-			if not Dragging then
-				return
-			end
-			if Input.UserInputType == Enum.UserInputType.MouseMovement
-				or Input.UserInputType == Enum.UserInputType.Touch then
-				UpdateFromInput(Input)
-			end
-		end)
-
-		UserInputService.InputEnded:Connect(function(Input)
-			if Input.UserInputType == Enum.UserInputType.MouseButton1
-				or Input.UserInputType == Enum.UserInputType.Touch then
-				Dragging = false
-			end
-		end)
-
-		Slider:Display()
-
-		Library.Options[Idx] = Slider
-
-		return Slider
-	end
-
-	--// Dropdown
-	function Group:AddDropdown(Idx, Info)
-		Info = Info or {}
-
-		local Values = {}
-		for _, Value in ipairs(Info.Values or {}) do
-			table.insert(Values, Value)
-		end
-
-		local Multi = Info.Multi == true
-		local Value
-
-		if Multi then
-			Value = {}
-			if type(Info.Default) == "table" then
-				for Key, State in pairs(Info.Default) do
-					if State then
-						Value[Key] = true
-					end
-				end
-			end
-		else
-			Value = Info.Default or Values[1]
-		end
-
-		local Row = New("Frame", {
-			BackgroundTransparency = 1,
-			LayoutOrder = NextOrder(),
-			Size = UDim2.new(1, 0, 0, 44),
-			Parent = Container,
-		})
-
-		New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Size = UDim2.new(1, 0, 0, 14),
-			Text = Info.Text or Idx,
-			TextColor3 = "Text",
-			TextSize = 13,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = Row,
-		})
-
-		local Field = New("TextButton", {
-			BackgroundColor3 = "Panel",
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(0, 18),
-			Size = UDim2.new(1, 0, 0, 24),
-			Text = "",
-			Parent = Row,
-		})
-		Corner(Field, 5)
-		Stroke(Field, "Outline")
-
-		local FieldLabel = New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Position = UDim2.fromOffset(9, 0),
-			Size = UDim2.new(1, -30, 1, 0),
-			Text = "",
-			TextColor3 = "TextDim",
-			TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = Field,
-		})
-
-		New("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Position = UDim2.new(1, -9, 0.5, 0),
-			Size = UDim2.fromOffset(10, 10),
-			Text = "v",
-			TextColor3 = "TextDim",
-			TextSize = 10,
-			Parent = Field,
-		})
-
-		local Dropdown = {
-			Type = "Dropdown",
-			Idx = Idx,
-			Value = Value,
-			Values = Values,
-			Multi = Multi,
-			Open = false,
-			Disabled = Info.Disabled == true,
-			Buttons = {},
-		}
-
-		local function DisplayValue()
-			if Multi then
-				local Picked = {}
-				for Key, State in pairs(Dropdown.Value) do
-					if State then
-						table.insert(Picked, Key)
-					end
-				end
-				if #Picked == 0 then
-					FieldLabel.Text = "..."
-				else
-					FieldLabel.Text = table.concat(Picked, ", ")
-				end
-			else
-				FieldLabel.Text = tostring(Dropdown.Value or "...")
-			end
-		end
-
-		function Dropdown:Close()
-			for _, Button in pairs(self.Buttons) do
-				Button:Destroy()
-			end
-			self.Buttons = {}
-			self.Open = false
-		end
-
-		function Dropdown:OpenList()
-			self:Close()
-
-			for Index, Option in ipairs(self.Values) do
-				local OptionRow = New("TextButton", {
-					BackgroundColor3 = "Panel",
-					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(0, 26 + (Index - 1) * 22),
-					Size = UDim2.new(1, 0, 0, 22),
-					Text = "",
-					ZIndex = 10,
-					Parent = Field,
-				})
-
-				New("TextLabel", {
-					BackgroundTransparency = 1,
-					Font = Library.Font,
-					Position = UDim2.fromOffset(9, 0),
-					Size = UDim2.new(1, -18, 1, 0),
-					Text = tostring(Option),
-					TextColor3 = "TextDim",
-					TextSize = 12,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 10,
-					Parent = OptionRow,
-				})
-
-				OptionRow.MouseButton1Click:Connect(function()
-					if Dropdown.Multi then
-						Dropdown.Value[Option] = not Dropdown.Value[Option] or nil
-						if Dropdown.Value[Option] == false then
-							Dropdown.Value[Option] = nil
-						end
-					else
-						Dropdown.Value = Option
-						Dropdown:Close()
-					end
-
-					DisplayValue()
-
-					if Info.Callback then
-						Info.Callback(Dropdown.Value)
-					end
-					if Info.Changed then
-						Info.Changed(Dropdown.Value)
-					end
-				end)
-
-				table.insert(self.Buttons, OptionRow)
-			end
-
-			self.Open = true
-		end
-
-		Field.MouseButton1Click:Connect(function()
-			if Dropdown.Disabled then
-				return
-			end
-			if Dropdown.Open then
-				Dropdown:Close()
-			else
-				Dropdown:OpenList()
-			end
-		end)
-
-		function Dropdown:SetValue(NewValue)
-			Dropdown.Value = NewValue
-			DisplayValue()
-		end
-
-		function Dropdown:OnChanged(Func)
-			Info.Changed = Func
-		end
-
-		DisplayValue()
-
-		Library.Options[Idx] = Dropdown
-
-		return Dropdown
-	end
-
-	--// Label
-	function Group:AddLabel(Info)
-		local Text = Info
-		if type(Info) == "table" then
-			Text = Info.Text or ""
-		end
-
-		local Label = New("TextLabel", {
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			LayoutOrder = NextOrder(),
-			Size = UDim2.new(1, 0, 0, 0),
-			Text = Text,
-			TextColor3 = "TextDim",
-			TextSize = 12,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			Parent = Container,
-		})
-
-		function Label:SetText(NewText)
-			Label.Text = NewText
-		end
-
-		return Label
-	end
-
-	--// Button
-	function Group:AddButton(Info)
-		local Text = Info
-		local Callback
-		if type(Info) == "table" then
-			Text = Info.Text or ""
-			Callback = Info.Callback or Info.Func
-		end
-
-		local Button = New("TextButton", {
-			BackgroundColor3 = "Panel",
-			BorderSizePixel = 0,
-			Font = Library.Font,
-			LayoutOrder = NextOrder(),
-			Size = UDim2.new(1, 0, 0, 26),
-			Text = Text,
-			TextColor3 = "Text",
-			TextSize = 12,
-			Parent = Container,
-		})
-		Corner(Button, 5)
-		Stroke(Button, "Outline")
-
-		Button.MouseButton1Click:Connect(function()
-			if Callback then
-				Callback()
-			end
-		end)
-
-		return Button
-	end
+	}, { __index = GroupProto })
 
 	table.insert(Tab.Groups, Group)
 
 	return Group
 end
-
-function Library:AddGroupbox(Tab, Side, Name)
-	local Column = Tab.LeftColumn
-	if Side == "Right" then
-		Column = Tab.RightColumn
-	end
-	return CreateGroupbox(Tab, Column, Name)
-end
-
---==================================================================
--- TAB EXTENSIONS
---==================================================================
 
 local TabProto = {}
 
@@ -1151,16 +1117,17 @@ function TabProto:AddGroupbox(Name)
 	return CreateGroupbox(self, self.LeftColumn, Name)
 end
 
--- patch AddTab to give tabs their prototype
+-- tabs get the prototype
 local BaseCreateWindow = Library.CreateWindow
+
 function Library:CreateWindow(Info)
 	local Window = BaseCreateWindow(self, Info)
 
 	local BaseAddTab = Window.AddTab
+
 	function Window:AddTab(Name, Icon)
 		local Tab = BaseAddTab(self, Name, Icon)
-		setmetatable(Tab, { __index = TabProto })
-		return Tab
+		return setmetatable(Tab, { __index = TabProto })
 	end
 
 	return Window

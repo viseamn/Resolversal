@@ -7,7 +7,7 @@ Roblox executor UI library, written from scratch. No vendored code.
 ```
 base.lua             entry — base window scaffold
 lib/
-  resolversal.lua    UI library (1,171 lines)
+  resolversal.lua    UI library (1,138 lines)
 ```
 
 ## Load
