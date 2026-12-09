@@ -52,29 +52,26 @@ local Scheme = Library.Scheme
 -- HELPERS
 --==================================================================
 
-local Icons = {
-	shield = "\u{25C8}",
-	wrench = "\u{2726}",
-	eye = "\u{25C9}",
-	settings = "\u{2699}",
-	sparkles = "\u{2726}",
-	user = "\u{25CF}",
-	code = "\u{25C6}",
-	star = "\u{2726}",
-}
+local MOLTO_URL = "https://molto.pages.dev/source.lua"
 
-local function ResolveIcon(Icon)
-	if type(Icon) ~= "string" or Icon == "" then
-		return ""
+local Molto
+local MoltoLoaded = false
+
+local function GetMolto()
+	if MoltoLoaded then
+		return Molto
 	end
-	local Glyph = Icons[string.lower(Icon)]
-	if Glyph then
-		return Glyph
+	MoltoLoaded = true
+
+	local Success, Result = pcall(function()
+		return loadstring(game:HttpGet(MOLTO_URL))()
+	end)
+
+	if Success and type(Result) == "table" then
+		Molto = Result
 	end
-	if #Icon <= 2 then
-		return Icon
-	end
-	return "\u{2022}"
+
+	return Molto
 end
 
 local ColorProps = {
@@ -130,6 +127,37 @@ local function Stroke(Parent, ColorName, Thickness)
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = Parent,
 	})
+end
+
+local function MakeIcon(Parent, Name, Size, ColorName, Position)
+	if type(Name) ~= "string" or Name == "" then
+		return nil
+	end
+
+	local Registry = GetMolto()
+	if not Registry then
+		return nil
+	end
+
+	local Icon = New("ImageLabel", {
+		BackgroundTransparency = 1,
+		ImageColor3 = ColorName or "TextDim",
+		ImageTransparency = 0.15,
+		Position = Position,
+		Size = UDim2.fromOffset(Size, Size),
+		Parent = Parent,
+	})
+
+	local Success = pcall(function()
+		Registry.SetIcon(Icon, Name)
+	end)
+
+	if not Success then
+		Icon:Destroy()
+		return nil
+	end
+
+	return Icon
 end
 
 local function Dragify(Frame, Handle)
@@ -234,22 +262,28 @@ function Library:CreateWindow(Info)
 		ActiveTab = nil,
 	}
 
-	--// Wordmark
-	New("TextLabel", {
-		BackgroundTransparency = 1,
-		Font = Library.FontBold,
-		Position = UDim2.fromOffset(18, 14),
-		Size = UDim2.fromOffset(18, 18),
-		Text = "\u{2726}",
-		TextColor3 = "Accent",
-		TextSize = 15,
-		Parent = Main,
-	})
+	--// Wordmark — logo comes from a Roblox asset id; no id, text only
+	local LogoId = Info.Icon
+	if LogoId ~= nil then
+		LogoId = tostring(LogoId):gsub("rbxassetid://", "")
+	end
+
+	local HasLogo = type(LogoId) == "string" and LogoId:match("^%d+$") ~= nil
+
+	if HasLogo then
+		New("ImageLabel", {
+			BackgroundTransparency = 1,
+			Image = "rbxassetid://" .. LogoId,
+			Position = UDim2.fromOffset(18, 14),
+			Size = UDim2.fromOffset(18, 18),
+			Parent = Main,
+		})
+	end
 
 	New("TextLabel", {
 		BackgroundTransparency = 1,
 		Font = Library.FontBold,
-		Position = UDim2.fromOffset(40, 14),
+		Position = UDim2.fromOffset(HasLogo and 44 or 18, 14),
 		Size = UDim2.fromOffset(200, 18),
 		Text = Info.Title or "Resolversal",
 		TextColor3 = "Text",
@@ -286,16 +320,10 @@ function Library:CreateWindow(Info)
 	})
 	Corner(SearchHolder, 5)
 
-	New("TextLabel", {
-		BackgroundTransparency = 1,
-		Font = Library.Font,
-		Position = UDim2.fromOffset(7, 0),
-		Size = UDim2.fromOffset(10, 20),
-		Text = "\u{2315}",
-		TextColor3 = "TextDim",
-		TextSize = 10,
-		Parent = SearchHolder,
-	})
+	local SearchIcon = MakeIcon(SearchHolder, "search", 11, "TextDim", UDim2.fromOffset(7, 5))
+	if SearchIcon then
+		SearchIcon.ImageTransparency = 0.4
+	end
 
 	local SearchBox = New("TextBox", {
 		BackgroundTransparency = 1,
@@ -335,8 +363,6 @@ function Library:CreateWindow(Info)
 
 	--// Window methods
 	function Window:AddTab(Name, Icon)
-		Icon = ResolveIcon(Icon)
-
 		local Tab = {
 			Name = Name,
 			Icon = Icon,
@@ -354,21 +380,12 @@ function Library:CreateWindow(Info)
 		})
 		Corner(Button, 5)
 
-		local IconLabel = New("TextLabel", {
-			BackgroundTransparency = 1,
-			Font = Library.Font,
-			Position = UDim2.fromOffset(6, 0),
-			Size = UDim2.fromOffset(14, 26),
-			Text = Icon,
-			TextColor3 = "TextDim",
-			TextSize = 12,
-			Parent = Button,
-		})
+		local IconImage = MakeIcon(Button, Icon, 14, "TextDim", UDim2.fromOffset(6, 6))
 
 		local Label = New("TextLabel", {
 			BackgroundTransparency = 1,
 			Font = Library.Font,
-			Position = UDim2.fromOffset(26, 0),
+			Position = UDim2.fromOffset(IconImage and 26 or 6, 0),
 			Size = UDim2.new(1, -32, 1, 0),
 			Text = Name,
 			TextColor3 = "TextDim",
@@ -395,13 +412,17 @@ function Library:CreateWindow(Info)
 		})
 		Corner(Pill, 6)
 
+		local PillIcon = MakeIcon(Pill, Icon, 11, "Text", UDim2.fromOffset(10, 4))
+
 		New("TextLabel", {
 			BackgroundTransparency = 1,
 			Font = Library.Font,
-			Size = UDim2.fromScale(1, 1),
-			Text = Icon ~= "" and (Icon .. "   " .. Name) or Name,
+			Position = UDim2.fromOffset(PillIcon and 26 or 0, 0),
+			Size = UDim2.new(1, PillIcon and -30 or 0, 1, 0),
+			Text = Name,
 			TextColor3 = "Text",
 			TextSize = 11,
+			TextXAlignment = PillIcon and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center,
 			Parent = Pill,
 		})
 
@@ -444,20 +465,24 @@ function Library:CreateWindow(Info)
 		Tab.LeftColumn = LeftColumn
 		Tab.RightColumn = RightColumn
 		Tab.Label = Label
-		Tab.IconLabel = IconLabel
+		Tab.IconImage = IconImage
 
 		function Tab:Show()
 			for _, Other in pairs(Window.Tabs) do
 				Other.Page.Visible = false
 				Other.Button.BackgroundTransparency = 1
 				Other.Label.TextColor3 = Scheme.TextDim
-				Other.IconLabel.TextColor3 = Scheme.TextDim
+				if Other.IconImage then
+					Other.IconImage.ImageColor3 = Scheme.TextDim
+				end
 			end
 
 			Page.Visible = true
 			Button.BackgroundTransparency = 0.75
 			Label.TextColor3 = Scheme.Text
-			IconLabel.TextColor3 = Scheme.Text
+			if IconImage then
+				IconImage.ImageColor3 = Scheme.Text
+			end
 			Window.ActiveTab = Tab
 		end
 

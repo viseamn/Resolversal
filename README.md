@@ -20,8 +20,13 @@ local Library = loadstring(game:HttpGet(repo .. "resolversal.lua"))()
 ## API
 
 ```lua
-local Window = Library:CreateWindow({ Title = "Resolversal", Size = UDim2.fromOffset(620, 470) })
-local Tab    = Window:AddTab("Combat", "shield")
+local Window = Library:CreateWindow({
+    Title = "Resolversal",
+    Icon = 95816097006870,          -- Roblox asset id; omit for text-only wordmark
+    Size = UDim2.fromOffset(596, 420),
+})
+
+local Tab = Window:AddTab("Combat", "shield")
 
 local Left  = Tab:AddLeftGroupbox("Section 1")
 local Right = Tab:AddRightGroupbox("Section 1")
@@ -36,5 +41,7 @@ Left:AddButton({ Text = "Button", Callback = function() end })
 ## Notes
 
 - Executor-side only: needs `loadstring`, `game:HttpGet`, `gethui`.
-- No external assets — icons are unicode glyphs, no CDN fetches.
+- Icons come from [Molto](https://molto.pages.dev/) (`lucide` provider by default), loaded lazily on first icon.
+  Pass a lucide name as the second `AddTab` argument — `"shield"`, `"wrench"`, `"eye"`, `"settings"`, `"search"`.
+  If Molto fails to load, icons are skipped and labels shift left; nothing breaks.
 - Every element lands in `Library.Options[Idx]` with `.Value`, `:SetValue()`, `:OnChanged()`.
