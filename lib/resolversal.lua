@@ -142,7 +142,7 @@ local function MakeIcon(Parent, Name, Size, ColorName, Position)
 	local Icon = New("ImageLabel", {
 		BackgroundTransparency = 1,
 		ImageColor3 = ColorName or "TextDim",
-		ImageTransparency = 0.15,
+		ImageTransparency = 0.25,
 		Position = Position,
 		Size = UDim2.fromOffset(Size, Size),
 		Parent = Parent,
@@ -274,8 +274,8 @@ function Library:CreateWindow(Info)
 		New("ImageLabel", {
 			BackgroundTransparency = 1,
 			Image = "rbxassetid://" .. LogoId,
-			Position = UDim2.fromOffset(18, 14),
-			Size = UDim2.fromOffset(18, 18),
+			Position = UDim2.fromOffset(18, 15),
+			Size = UDim2.fromOffset(16, 16),
 			Parent = Main,
 		})
 	end
@@ -283,11 +283,11 @@ function Library:CreateWindow(Info)
 	New("TextLabel", {
 		BackgroundTransparency = 1,
 		Font = Library.FontBold,
-		Position = UDim2.fromOffset(HasLogo and 44 or 18, 14),
-		Size = UDim2.fromOffset(200, 18),
+		Position = UDim2.fromOffset(HasLogo and 42 or 18, 15),
+		Size = UDim2.fromOffset(200, 16),
 		Text = Info.Title or "Resolversal",
 		TextColor3 = "Text",
-		TextSize = 15,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = Main,
 	})
@@ -342,8 +342,8 @@ function Library:CreateWindow(Info)
 
 	local TabList = New("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(16, 36),
-		Size = UDim2.new(1, -32, 1, -36),
+		Position = UDim2.fromOffset(16, 38),
+		Size = UDim2.new(1, -32, 1, -38),
 		Parent = Sidebar,
 	})
 
@@ -374,19 +374,19 @@ function Library:CreateWindow(Info)
 			BackgroundColor3 = "Panel",
 			BackgroundTransparency = 1,
 			LayoutOrder = Tab.Order,
-			Size = UDim2.new(1, 0, 0, 26),
+			Size = UDim2.new(1, 0, 0, 28),
 			Text = "",
 			Parent = TabList,
 		})
 		Corner(Button, 5)
 
-		local IconImage = MakeIcon(Button, Icon, 14, "TextDim", UDim2.fromOffset(6, 6))
+		local IconImage = MakeIcon(Button, Icon, 15, "TextDim", UDim2.fromOffset(6, 7))
 
 		local Label = New("TextLabel", {
 			BackgroundTransparency = 1,
 			Font = Library.Font,
-			Position = UDim2.fromOffset(IconImage and 26 or 6, 0),
-			Size = UDim2.new(1, -32, 1, 0),
+			Position = UDim2.fromOffset(IconImage and 28 or 6, 0),
+			Size = UDim2.new(1, -34, 1, 0),
 			Text = Name,
 			TextColor3 = "TextDim",
 			TextSize = 12,
@@ -478,7 +478,7 @@ function Library:CreateWindow(Info)
 			end
 
 			Page.Visible = true
-			Button.BackgroundTransparency = 0.75
+			Button.BackgroundTransparency = 1
 			Label.TextColor3 = Scheme.Text
 			if IconImage then
 				IconImage.ImageColor3 = Scheme.Text
