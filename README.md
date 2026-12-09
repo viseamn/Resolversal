@@ -26,11 +26,15 @@ local Window = Library:CreateWindow({
     Size = UDim2.fromOffset(596, 420),
 })
 
-local Tab    = Window:AddTab("Combat", "shield")        -- sidebar row
-local Sub    = Tab:AddSubTab("Combat", "shield")        -- pill row above the cards
+-- positional
+local Tab = Window:AddTab("Combat", "shield")
 
-local Left  = Sub:AddLeftGroupbox("Section 1")          -- card
-local Right = Sub:AddRightGroupbox("Section 1")         -- card
+-- or config table — SubTabs = true shows the pill row
+local Visuals = Window:AddTab({ Name = "Visuals", Icon = "eye", SubTabs = true })
+local Enemy   = Visuals:AddSubTab("Enemy", "eye")
+
+local Left  = Enemy:AddLeftGroupbox("Section 1")        -- card
+local Right = Enemy:AddRightGroupbox("Section 1")       -- card
 
 Left:AddToggle("Idx", { Text = "Toggle", Default = true })
 Left:AddSlider("Idx", { Text = "Slider", Min = 0, Max = 100, Default = 50, Rounding = 1, Suffix = "%" })

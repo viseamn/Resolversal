@@ -367,11 +367,23 @@ function Library:CreateWindow(Info)
 
 	--// Window methods
 	function Window:AddTab(Name, Icon)
+		local SubTabsEnabled = false
+		local Order
+
+		if type(Name) == "table" then
+			local Config = Name
+			Name = Config.Name or "Tab"
+			Icon = Config.Icon
+			SubTabsEnabled = Config.SubTabs == true
+			Order = Config.Order
+		end
+
 		local Tab = {
 			Name = Name,
 			Icon = Icon,
 			Groups = {},
-			Order = #self.Tabs + 1,
+			SubTabs = SubTabsEnabled,
+			Order = Order or (#self.Tabs + 1),
 		}
 
 		local Button = New("TextButton", {
@@ -410,6 +422,7 @@ function Library:CreateWindow(Info)
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(0, 8),
 			Size = UDim2.new(1, 0, 0, 22),
+			Visible = SubTabsEnabled,
 			Parent = Page,
 		})
 
@@ -424,8 +437,8 @@ function Library:CreateWindow(Info)
 
 		local SubTabPages = New("Frame", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 38),
-			Size = UDim2.new(1, 0, 1, -38),
+			Position = UDim2.fromOffset(0, SubTabsEnabled and 38 or 8),
+			Size = UDim2.new(1, 0, 1, SubTabsEnabled and -38 or -8),
 			Parent = Page,
 		})
 
@@ -1270,6 +1283,37 @@ function SubTabProto:AddGroupbox(Name)
 end
 
 local TabProto = {}
+
+function TabProto:SetVisible(Visible)
+	self.Button.Visible = Visible
+	if not Visible and self.Page.Visible then
+		self.Page.Visible = false
+	end
+end
+
+function TabProto:SetName(NewName)
+	self.Name = NewName
+	self.Label.Text = NewName
+end
+
+function TabProto:SetIcon(NewIcon)
+	self.Icon = NewIcon
+	if self.IconImage then
+		self.IconImage:Destroy()
+		self.IconImage = nil
+	end
+	self.IconImage = MakeIcon(self.Button, NewIcon, 15, "TextDim", UDim2.fromOffset(6, 7))
+	self.Label.Position = UDim2.fromOffset(self.IconImage and 28 or 6, 0)
+end
+
+function TabProto:SetOrder(Order)
+	self.Order = Order
+	self.Button.LayoutOrder = Order
+end
+
+function TabProto:SetTooltip(Text)
+	self.Tooltip = Text
+end
 
 function TabProto:DefaultSubTab()
 	if not self._DefaultSubTab then
